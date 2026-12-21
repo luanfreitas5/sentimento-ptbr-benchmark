@@ -6,7 +6,7 @@ RUN := $(UV) run python src/main.py    # 'src' vira raiz do path ao rodar o scri
 DOCKER_RUN := docker compose run --rm sentibench
 
 .DEFAULT_GOAL := help
-.PHONY: help install install-bert install-all hooks update lock \
+.PHONY: help install install-bert install-all hooks update lock export \
 	lint format typecheck security quality test smoke check pre-commit update-hooks release \
 	data prepare silver gold baseline bert benchmark evaluate train reproduce mlflow-ui \
 	clean-processed clean-reports clean-outputs clean-notebooks \
@@ -37,6 +37,9 @@ update:  ## Atualiza as dependências e regenera o uv.lock
 
 lock:  ## Regenera o uv.lock
 	$(UV) lock
+	
+export:  ## Exporta requirements.txt (para quem usa pip)
+	$(UV) export --no-hashes --frozen -o requirements.txt
 
 # --- Qualidade --------------------------------------------------------------
 lint:  ## Ruff: lint + verificação de formatação

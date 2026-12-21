@@ -9,7 +9,7 @@ name = "sentimento-ptbr-benchmark"
 version = "0.2.0"
 description = "Benchmark de análise de sentimento em PT-BR: TF-IDF + Regressão Logística vs. fine-tuning do BERTimbau, com avaliação cross-dataset."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.10, <3.15"
 license = { text = "MIT" }
 authors = [{ name = "Luan Freitas", email = "luan.mgf@gmail.com" }]
 keywords = [

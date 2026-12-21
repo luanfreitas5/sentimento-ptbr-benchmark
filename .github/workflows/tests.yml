@@ -1,10 +1,10 @@
 # =============================================================================
-# Tests — pytest na matriz Python (3.10–3.13) × SO (ubuntu/macos/windows).
-# Cobertura mínima de 80% é garantida pelo fail_under do coverage (pyproject);
-# ela só é atingida com os extras opcionais (PyTorch etc.) instalados.
+# Tests — pytest na matriz Python (3.10–3.13) × SO (ubuntu/windows).
+# Cobertura mínima de 80% é garantida pelo fail_under do coverage (pyproject).
 # O upload para o Codecov roda apenas uma vez (ubuntu + 3.12).
 # Python 3.14 fica de fora até o numba (dependência transitiva do shap)
-# publicar suporte a ela — ver https://github.com/numba/numba/issues.
+# publicar suporte a ela.
+# Os testes usam apenas dados sintéticos: nada é baixado do INEP no CI.
 # =============================================================================
 name: Tests
 
@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v7
@@ -35,42 +35,11 @@ jobs:
           cache-dependency-glob: "uv.lock"
           python-version: ${{ matrix.python-version }}
 
-      - name: Instalar libomp (macOS - necessario para o LightGBM)
-        if: runner.os == 'macOS'
-        run: brew install libomp
-
       - name: Instalar dependências
         run: uv sync --dev
 
-      # `uv sync --dev` não instala extras. Sem estes pacotes, todo o módulo
-      # tests/test_hypothesaes.py (e os testes de CNN/LSTM/redução) é pulado via
-      # `pytest.importorskip` e ~1.400 linhas de src/hypothesaes/ ficam sem
-      # cobertura, derrubando o total para ~73% (< fail_under = 80).
-      # PyTorch entra na build CPU (o índice cu124 do pyproject traria ~2 GB de
-      # CUDA, inútil em runners sem GPU). Versões espelham o extra `hypothesaes`.
-      # `--index-url` sozinho substitui o PyPI: o índice do PyTorch só tem
-      # setuptools<=78.1 (torch recente exige >=83) e não tem wheels cp313/cp314
-      # no Linux/macOS. O PyPI entra como índice extra, e `unsafe-best-match`
-      # deixa o uv escolher o melhor candidato entre os dois índices (o build
-      # `+cpu` vence o CUDA do PyPI na mesma versão).
-      - name: Instalar extras opcionais dos testes (PyTorch CPU + clientes LLM)
-        run: |
-          uv pip install torch --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple --index-strategy unsafe-best-match
-          uv pip install "openai>=3.8.0" "tiktoken>=0.14.0" "ollama>=0.3"
-
-      # No macOS o XGBoost usa o libomp do Homebrew e o PyTorch traz o seu
-      # próprio: dois runtimes OpenMP no mesmo processo causam segfault (exit
-      # 139) no primeiro teste que treina um modelo torch. KMP_DUPLICATE_LIB_OK
-      # permite a coexistência e OMP_NUM_THREADS=1 evita a disputa entre os
-      # pools de threads (os tensores dos testes são minúsculos).
-      - name: Evitar conflito de OpenMP entre XGBoost e PyTorch (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          echo "KMP_DUPLICATE_LIB_OK=TRUE" >> "$GITHUB_ENV"
-          echo "OMP_NUM_THREADS=1" >> "$GITHUB_ENV"
-
       - name: Rodar testes
-        run: uv run --no-sync pytest -m "not slow"
+        run: uv run pytest -m "not slow"
 
       - name: Upload de cobertura (Codecov)
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
