@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -71,3 +72,22 @@ def test_minimum_functionality_clear_sentiment(
     """Teste comportamental: casos óbvios são classificados corretamente."""
     assert trained_baseline.predict(["adorei recomendo excelente"])[0] == 1
     assert trained_baseline.predict(["horrível detestei péssimo"])[0] == 0
+
+
+@pytest.mark.parametrize("c_value", [0.5, 4.0])
+def test_fit_applies_regularization_without_deprecation(c_value: float) -> None:
+    """O ``C`` configurado chega ao estimador sem usar parâmetros depreciados."""
+    config = make_test_config()
+    config.logreg.C = c_value
+
+    with warnings.catch_warnings():
+        warnings.filterwarnings("error", message=".*'C'", category=FutureWarning)
+        model = TfidfLogRegClassifier(config).fit(
+            ["ótimo produto", "péssimo produto"] * 5, [1, 0] * 5
+        )
+
+    params = model.pipeline.named_steps["logreg"].get_params()
+    if "alpha" in params:  # scikit-learn >= 1.10
+        assert params["alpha"] == pytest.approx(1 / c_value)
+    else:
+        assert params["C"] == pytest.approx(c_value)

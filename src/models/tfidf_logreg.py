@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Sequence
 from pathlib import Path
-from typing import ClassVar
+from typing import Any, ClassVar
 
 import joblib
 import numpy as np
@@ -26,6 +26,32 @@ from src.models.base import SentimentClassifier
 logger = logging.getLogger(__name__)
 
 _MODEL_FILENAME = "tfidf_logreg.joblib"
+
+
+def _build_regularization_kwargs(c_value: float) -> dict[str, Any]:
+    """Traduz o ``C`` da configuração para o parâmetro aceito pelo scikit-learn.
+
+    A versão 1.10 depreciou ``C`` em favor de ``alpha = 1 / C``, mas versões
+    anteriores (usadas no Python < 3.12) só aceitam ``C``.
+
+    Parameters
+    ----------
+    c_value : float
+        Inverso da força de regularização (positivo).
+
+    Returns
+    -------
+    dict[str, Any]
+        ``{"alpha": 1 / c_value}`` ou ``{"C": c_value}``.
+
+    Examples
+    --------
+    >>> list(_build_regularization_kwargs(1.0).values())
+    [1.0]
+    """
+    if "alpha" in LogisticRegression().get_params():
+        return {"alpha": 1.0 / c_value}
+    return {"C": c_value}
 
 
 class TfidfLogRegClassifier(SentimentClassifier):
@@ -74,11 +100,11 @@ class TfidfLogRegClassifier(SentimentClassifier):
                 (
                     "logreg",
                     LogisticRegression(
-                        C=logreg_cfg.C,
                         max_iter=logreg_cfg.max_iter,
                         class_weight=logreg_cfg.class_weight,
                         solver=logreg_cfg.solver,
                         random_state=self.seed,
+                        **_build_regularization_kwargs(logreg_cfg.C),
                     ),
                 ),
             ]
