@@ -37,7 +37,7 @@ update:  ## Atualiza as dependências e regenera o uv.lock
 
 lock:  ## Regenera o uv.lock
 	$(UV) lock
-	
+
 export:  ## Exporta requirements.txt (para quem usa pip)
 	$(UV) export --no-hashes --frozen -o requirements.txt
 
