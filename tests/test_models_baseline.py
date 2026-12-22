@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from src.exceptions.model import ModelNotFittedError
+from src.models import tfidf_logreg
 from src.models.persistence import load_model
 from src.models.tfidf_logreg import TfidfLogRegClassifier
 from tests.conftest import make_test_config
@@ -91,3 +92,23 @@ def test_fit_applies_regularization_without_deprecation(c_value: float) -> None:
         assert params["alpha"] == pytest.approx(1 / c_value)
     else:
         assert params["C"] == pytest.approx(c_value)
+
+
+@pytest.mark.parametrize(
+    ("available_params", "expected"),
+    [
+        ({"C": 1.0}, {"C": 4.0}),  # scikit-learn < 1.10
+        ({"C": "deprecated", "alpha": 1.0}, {"alpha": 0.25}),  # scikit-learn >= 1.10
+    ],
+)
+def test_build_regularization_kwargs_per_sklearn_version(
+    monkeypatch: pytest.MonkeyPatch,
+    available_params: dict[str, object],
+    expected: dict[str, float],
+) -> None:
+    """Os dois ramos são exercitados independentemente da versão instalada."""
+    monkeypatch.setattr(
+        tfidf_logreg.LogisticRegression, "get_params", lambda self, deep=True: available_params
+    )
+
+    assert tfidf_logreg._build_regularization_kwargs(4.0) == expected
