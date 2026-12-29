@@ -55,7 +55,7 @@ typecheck:  ## Type checking estático (basedpyright)
 
 security:  ## Segurança: bandit + pip-audit
 	$(UV) run bandit -c pyproject.toml -r src
-	$(UV) run pip-audit --ignore-vuln PYSEC-2026-2447  # diskcache (via dvc): sem versão corrigida
+	$(UV) run pip-audit --ignore-vuln CVE-2026-137940 --ignore-vuln PYSEC-2026-2447  # diskcache (via dvc): sem versão corrigida
 
 quality:  ## Dead code, modernização, complexidade e docstrings
 	$(UV) run vulture src
